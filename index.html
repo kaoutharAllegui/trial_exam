@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Generative AI Certification - Full Exam</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        :root { --bg: #f8f9fa; --surface: #ffffff; --border: #e2e8f0; --text: #1a202c; --accent: #2563eb; --green: #16a34a; --red: #dc2626; --radius: 12px; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; font-size: 15px; }
+        .header { background: white; padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .timer { font-family: monospace; background: #f1f5f9; padding: 5px 10px; border-radius: 6px; font-weight: 700; border: 1px solid var(--border); }
+        .main { padding: 12px; max-width: 600px; margin: 0 auto; padding-bottom: 160px; }
+        .nav-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-bottom: 20px; background: white; padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
+        .dot { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; background: white; color: #718096; }
+        .dot.active { border-color: var(--accent); color: var(--accent); background: #eff6ff; border-width: 2px; }
+        .dot.done { background: var(--green); color: white; border: none; }
+        .dot.fail { background: var(--red); color: white; border: none; }
+        .card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .cat { font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; display: block; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+        .scenario { font-size: 14.5px; margin-bottom: 15px; color: #2d3748; white-space: pre-wrap; }
+        .task { background: #f8fafc; border-left: 5px solid var(--accent); padding: 15px; font-style: italic; margin-bottom: 20px; font-size: 14px; }
+        .option { background: white; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; gap: 12px; cursor: pointer; align-items: flex-start; }
+        .option.selected { border-color: var(--accent); background: #eff6ff; }
+        .radio { width: 20px; height: 20px; border: 2px solid #cbd5e0; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+        .selected .radio { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 4px #eff6ff; }
+        .tf-row { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 10px; }
+        .tf-btns { display: flex; gap: 10px; margin-top: 10px; }
+        .tf-btn { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-weight: 700; background: #f8fafc; }
+        .tf-btn.active-true { background: var(--green) !important; color: white; border-color: var(--green); }
+        .tf-btn.active-false { background: var(--red) !important; color: white; border-color: var(--red); }
+        .order-item { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 8px; }
+        .move-btns { display: flex; flex-direction: column; gap: 4px; }
+        .m-btn { border: none; background: #edf2f7; padding: 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .match-btn { width: 100%; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: white; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+        .match-btn.active { background: #eff6ff; border-color: var(--accent); color: var(--accent); }
+        .match-target { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: white; margin-bottom: 10px; }
+        .footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border); padding: 20px; display: flex; gap: 10px; box-shadow: 0 -5px 15px rgba(0,0,0,0.05); }
+        .btn { flex: 1; padding: 16px; border-radius: 12px; font-weight: 800; border: none; font-size: 15px; }
+        .btn-prev { background: #f1f5f9; color: #4a5568; }
+        .btn-next { background: var(--accent); color: white; }
+        .feedback { padding: 15px; border-radius: 10px; margin-bottom: 15px; display: none; text-align: center; font-weight: 800; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div style="font-weight: 900; letter-spacing: -0.5px;">AI EXAM</div>
+    <div id="q-label" style="font-weight: 600; color: #718096;">1 / 45</div>
+    <div class="timer" id="timer">50:00</div>
+</header>
+
+<div class="main">
+    <div class="nav-grid" id="nav-grid"></div>
+    <div id="quiz-container"></div>
+    <div id="feedback" class="feedback"></div>
+</div>
+
+<div class="footer">
+    <button class="btn btn-prev" onclick="move(-1)">Previous</button>
+    <button class="btn btn-next" id="check-btn" onclick="submitAns()">Check</button>
+    <button class="btn btn-next" onclick="move(1)">Next</button>
+</div>
+
+<script>
+/* ===================== THE COMPLETE 45 QUESTIONS ===================== */
+const Qs = [
+{
+    id: 1, type: "mcq", cat: "D1", topic: "Fitness Coach",
+    s: "A fitness coach has an Instagram account with 80,000 followers. She uses three different tools daily: (1) a spreadsheet that analyzes her past 5 years of training programs to see which sessions generate the most engagement according to the season; (2) a generative AI assistant that automatically writes her post captions, stories, and replies to comments; (3) an automatic filter that classifies private messages received as 'spam', 'coaching request', or 'brand partnership'. She wants to better understand the nature of each of these tools to choose which one to use for her next task: creating an Instagram post announcing the launch of her new 'Summer 2026' program, with an original hook and an unprecedented visual generated specifically for the occasion.",
+    task: "Which type of AI, among the 5 seen in training (Generative, Predictive, Discriminative, Analytical, Statistical), is the most suitable for creating this Instagram post with original hooks and visuals?",
+    opts: [{id:"a",t:"IA Discriminative"}, {id:"b",t:"IA Générative",c:true}, {id:"c",t:"IA Statistique"}, {id:"d",t:"IA Analytique"}],
+    user: null
+},
+{
+    id: 2, type: "tf", cat: "D1", topic: "E-commerce Filter",
+    s: "The customer service of an online sports clothing store receives thousands of messages every day: customer reviews, refund requests, Instagram comments, and unsolicited advertising e-mails. The technical team sets up several systems: a system that automatically sorts incoming e-mails into 'legitimate' or 'spam' without ever producing new content; a system that predicts the volume of orders for Black Friday based on the last 3 years; and a system that automatically writes a personalized response to each customer review left on the site.",
+    task: "For each of the following statements regarding these systems, indicate if it is True or False.",
+    items: [
+        {id:"t1", t:"The system for sorting e-mails into 'legit' or 'spam' is an example of Discriminative AI, because it classifies data without generating new data.", a:true},
+        {id:"t2", t:"The system that predicts the volume of orders for Black Friday from previous years falls under Predictive AI.", a:true},
+        {id:"t3", t:"The system that automatically writes a personalized response to a customer review is an example of Discriminative AI, because it must first classify the review as positive or negative.", a:false},
+        {id:"t4", t:"Statistical AI and Analytical AI are exactly the same thing and can be used as synonyms in all contexts.", a:false},
+        {id:"t5", t:"A system that only calculates global trends or calculation rules from data, without trying to explain the 'why', corresponds more to Statistical AI than to Analytical AI.", a:true}
+    ],
+    user: {}
+},
+{
+    id: 3, type: "order", cat: "D1", topic: "Model Training",
+    s: "A start-up develops a fitness mobile application that recommends personalized training programs. The data science team explains the life cycle of their AI model to the rest of the company, comparing it to a student who learns: he first studies hundreds of solved exercises, then passes a classroom test on cases he has never seen, and finally solves brand new problems at the final exam.",
+    task: "Put the 3 learning phases of an AI model in the right order, from the first to the last (Training -> Validation -> Inference).",
+    items: [
+        {id:"i1", t:"Inference: the model uses what it has learned on new real data (a user receives their personalized program)."},
+        {id:"i2", t:"Training: millions of examples of training programs are given to the model, which adjusts its parameters."},
+        {id:"i3", t:"Validation: the model is tested on user profiles it has never seen before to verify its recommendations."}
+    ],
+    correct: ["i2", "i3", "i1"],
+    user: ["i1", "i2", "i3"]
+},
+{
+    id: 4, type: "match", cat: "D1", topic: "Model Selection",
+    s: "A digital marketing agency works for a sports supplement brand. For their next campaign, the team must choose the right tool among: a diffusion model to produce advertising visuals (ex: Stable Diffusion, Adobe Firefly), a Transformer type model to write the texts of advertisements and answer customer questions (ex: Claude, GPT), a GAN to create avatars of virtual presenters for product videos, and a VAE to detect anomalies in packaging images before printing (to avoid visual defects).",
+    task: "Associate each agency need with the corresponding type of generative model.",
+    headers: ["Diffusion Model", "Transformer Model", "GAN (Adversarial)", "VAE (Auto-encoder)"],
+    prompts: [
+        {id:"p1", t:"Produce realistic advertising visuals from a text description", ans:0},
+        {id:"p2", t:"Write advertising texts and respond to customers via chatbot", ans:1},
+        {id:"p3", t:"Create an original virtual avatar/presenter for product videos", ans:2},
+        {id:"p4", t:"Detect visual anomalies in packaging files before printing", ans:3}
+    ],
+    user: {}
+},
+{
+    id: 5, type: "tf", cat: "D1", topic: "AI Limitations",
+    s: "A chain of gyms has deployed an AI chatbot on its site and Instagram page to answer member questions: class schedules, subscription rates, coach availability. After three months of use, the digital manager notices several behaviors and receives feedback from users regarding the chatbot.",
+    task: "For each observation reported, indicate if it illustrates a real limitation of generative AI seen in training (True) or if it is incorrect (False).",
+    items: [
+        {id:"l1", t:"A member asked the same question about schedules twice and received two slightly different answers: this illustrates possible inconsistency.", a:true},
+        {id:"l2", t:"The chatbot claimed with high confidence that a yoga class took place on Sunday at 9 a.m. when this class does not exist in the schedule: this illustrates an hallucination.", a:true},
+        {id:"l3", t:"The chatbot announced a promotional rate that expired last month without knowing it: this illustrates that the content can become obsolete.", a:true},
+        {id:"l4", t:"Since the chatbot uses an LLM with more than 1000 billion parameters, it is guaranteed that it will always be better and more reliable than a smaller model.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 6, type: "order", cat: "D2", topic: "Prompt Anatomy",
+    s: "The founder of a small ethical clothing store wants to use a generative AI to create the caption for an Instagram post announcing her new 'Responsible Autumn' collection. She learned in training that every good prompt follows a logical structure in 4 elements: Role, Task, Context, Format. She prepares her prompt sentence by sentence but noted them in disorder on a draft.",
+    task: "Put the 4 phrases of the draft in the logical order (Role → Task → Context → Format) to constitute an effective prompt.",
+    items: [
+        {id:"e1", t:"Format: 'Present the caption in the form of 3 short sentences with 2 emojis and 3 relevant hashtags at the end.'"},
+        {id:"e2", t:"Role: 'You are a community manager specializing in ethical and sustainable fashion.'"},
+        {id:"e3", t:"Context: 'Our brand targets women aged 25-40 who are concerned about the environment, the tone must be inspiring but not guilt-inducing.'"},
+        {id:"e4", t:"Task: 'Write an Instagram caption to announce the launch of our Responsible Autumn collection.'"}
+    ],
+    correct: ["e2", "e4", "e3", "e1"],
+    user: ["e1", "e2", "e3", "e4"]
+},
+{
+    id: 7, type: "mcq", cat: "D2", topic: "Text Usages",
+    s: "A cybersecurity analyst working for a consulting firm has just finished a 40-page security audit for an e-commerce client. Before the debriefing meeting scheduled in 30 minutes, he must transmit to the sales director, who does not have time to read everything, the essentials of the report in an immediately exploitable form.",
+    task: "Among the 3 fundamental text uses seen in training (Information collection, Summary, Creation & Ideation), which one best corresponds to the prompt: 'Here is my 40-page audit report [attached]. Summarize the 5 most critical vulnerabilities in 5 key points.' ?",
+    opts: [{id:"a",t:"Information collection"}, {id:"b",t:"Summary",c:true}, {id:"c",t:"Creation & Ideation"}],
+    user: null
+},
+{
+    id: 8, type: "match", cat: "D2", topic: "Content Transformation",
+    s: "A teacher has written an explanatory text on the water cycle for her class. She wants to use it in several different ways: for her younger students, for a visual summary on Facebook, to check spelling, and to translate it into Arabic for Arabic-speaking parents.",
+    task: "Associate each need of the teacher with the corresponding content transformation technique.",
+    headers: ["Personalization", "Visualization", "Correction / Relecture", "Translation"],
+    prompts: [
+        {id:"p1", t:"Rewrite this text for CE1 students with a simpler vocabulary.", ans:0},
+        {id:"p2", t:"Generate a diagram/graphic illustrating the stages of the cycle for Facebook.", ans:1},
+        {id:"p3", t:"Correct the grammar and improve the style of this text before printing.", ans:2},
+        {id:"p4", t:"Translate this text into Arabic for the parents.", ans:3}
+    ],
+    user: {}
+},
+{
+    id: 9, type: "tf", cat: "D2", topic: "Image Prompts",
+    s: "The marketing service of a running sneaker brand prepares an Instagram campaign with AI visuals: product photos on a plain background, watercolor illustrations for an artistic story, and alt-text descriptions for accessibility.",
+    task: "For each statement about best practices for image prompts, indicate if it is True or False.",
+    items: [
+        {id:"b1", t:"To produce an image, you must describe the subject, style, colors, context, and angle.", a:true},
+        {id:"b2", t:"Transforming a product photo into a watercolor for a story falls under 'exploration of artistic ideas'.", a:true},
+        {id:"b3", t:"Adding a logo on an existing photo falls under 'image transformation' and not 'production from scratch'.", a:true},
+        {id:"b4", t:"Every image generated by an AI is automatically copyright-free and can be used commercially without verification.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 10, type: "mcq", cat: "D2", topic: "Video Features",
+    s: "A fitness influencer wants to create a short video for Instagram Reels presenting his new training program. He has a single photo of himself in a squat posture and wishes to obtain a dynamic video with animation, automatic subtitles, and a generated voiceover reading his script.",
+    task: "Check all the AI video features, among those seen in training, that match the influencer's needs.",
+    multi: true,
+    opts: [
+        {id:"v1", t:"Add movement (animate the static image with zoom/sway effects).", c:true},
+        {id:"v2", t:"Automatic subtitles (generate and personalize text overlays).", c:true},
+        {id:"v3", t:"Avatar reading a script (virtual presenter reading the presentation text).", c:true},
+        {id:"v4", t:"Colorization (adding color to an old black and white video).", c:false}
+    ],
+    user: []
+},
+{
+    id: 11, type: "order", cat: "D3", topic: "4 Levers of Improvement",
+    s: "The manager of an online pharmacy asks the IA to write a form letter explaining to customers how to properly store their medications in summer. He improves the prompt step by step using: Content, Style, Persona, and Context.",
+    task: "Put the steps in order from the LEAST DETAILED prompt to the MOST COMPLETE prompt.",
+    items: [
+        {id:"s1", t:"Add Content: specify medication conservation (temperature, humidity, light)."},
+        {id:"s2", t:"Initial Prompt: 'Write a letter.' (vague)"},
+        {id:"s3", t:"Add Persona: act as a caring and pedagogical pharmacist."},
+        {id:"s4", t:"Add Context: intended for 5000 clients, many of whom are seniors, via email in July."}
+    ],
+    correct: ["s2", "s1", "s3", "s4"],
+    user: ["s1", "s2", "s3", "s4"]
+},
+{
+    id: 12, type: "match", cat: "D3", topic: "Additional Inputs",
+    s: "A restaurant manager wants to use AI to automate tasks: personalized thank-you emails, menu translations with specific terms, and review replies in his usual style.",
+    task: "Associate each need with the type of additional input.",
+    headers: ["Template / Model", "Glossary", "Examples (Few-Shot)", "Previous Interaction"],
+    prompts: [
+        {id:"p1", t:"Create an email model with variables (name, date) for personalization.", ans:0},
+        {id:"p2", t:"Translate the menu respecting a precise list of terms (plat du jour = daily special).", ans:1},
+        {id:"p3", t:"Use my 3 best past replies to reviews to write a new one in the same style.", ans:2},
+        {id:"p4", t:"Continue refining a specific poster generated earlier in the conversation.", ans:3}
+    ],
+    user: {}
+},
+{
+    id: 13, type: "mcq", cat: "D3", topic: "Advanced Techniques",
+    s: "An after-sales agent provides two already classified examples ('Perfect service!' → Positive, 'Broken package' → Negative) before asking the AI to analyze a third ambiguous customer message.",
+    task: "Which advanced prompting technique is the agent using?",
+    opts: [{id:"a",t:"Zero-Shot Prompting"}, {id:"b",t:"Few-Shot Prompting",c:true}, {id:"c",t:"Self-Consistency"}, {id:"d",t:"Prompt Chaining"}],
+    user: null
+},
+{
+    id: 14, type: "tf", cat: "D3", topic: "Technique Definitions",
+    s: "An agency uses AI for planning: regions list, then activities per region (chained), then comparing 3 budget answers, then step-by-step logic.",
+    task: "For each description, indicate if the technique name matches (True) or not (False).",
+    items: [
+        {id:"t1", t:"Sequence regions -> activities based on answer is Prompt Chaining.", a:true},
+        {id:"t2", t:"Asking budget 3 times and comparing is Self-Consistency.", a:true},
+        {id:"t3", t:"Asking AI to show reasoning step-by-step is Chain-of-Thought.", a:true},
+        {id:"t4", t:"Zero-Shot is providing several examples before the request.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 15, type: "tf", cat: "D3", topic: "Reliability",
+    s: "Assistant asks AI for: depreciation principle (stable history), current tax rate (this month), and sum of 47 table lines.",
+    task: "True or False regarding reliability based on the training table?",
+    items: [
+        {id:"r1", t:"Stable historical concepts: reliability is typically 'Medium'.", a:true},
+        {id:"r2", t:"Current data (tax rates): reliability is typically 'Low'.", a:true},
+        {id:"r3", t:"Numerical calculations: reliability is 'Variable' (check manually).", a:true},
+        {id:"r4", t:"A larger model guarantees 100% truth for current data.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 16, type: "mcq", cat: "D4", topic: "Bias in AI",
+    s: "Recruitment team notes AI generated only women for 'nurse', only middle-aged men for 'dev senior', and chatbot fails to recognize non-standard accents.",
+    task: "Check all types of bias illustrated here and correct mitigation practices.",
+    multi: true,
+    opts: [
+        {id:"b1", t:"Gender bias (nurse/dev): mitigate by specifying diversity in prompt.", c:true},
+        {id:"b2", t:"Cultural bias (Western attire): mitigate by specifying cultural diversity.", c:true},
+        {id:"b3", t:"Language bias (accents): mitigate by testing with various accents.", c:true},
+        {id:"b4", t:"AI biases are urban legends with no foundation.", c:false}
+    ],
+    user: []
+},
+{
+    id: 17, type: "tf", cat: "D4", topic: "PII & IP",
+    s: "Stagiaire pastes real client contract (names/amounts) into free AI. Collaborator uses image without checking rights. Memo help not declared.",
+    task: "True or False regarding Ethics and Law?",
+    items: [
+        {id:"e1", t:"Pasting real client data into free tools is a confidentiality risk.", a:true},
+        {id:"e2", t:"AI images are automatically copyright-free for commercial use.", a:false},
+        {id:"e3", t:"Anonymizing data (Client A) before submission is a best practice.", a:true},
+        {id:"e4", t:"Not declaring AI assistance for a memo is a transparency failure.", a:true}
+    ],
+    user: {}
+},
+{
+    id: 18, type: "mcq", cat: "D4", topic: "Deepfakes",
+    s: "Fake video of an influencer surfaces to discredit her brand. Team uses AI for translation and accessibility (image alt-text).",
+    task: "Which are correct statements regarding risks and impacts?",
+    multi: true,
+    opts: [
+        {id:"d1", t:"Fake video is a Deepfake: identity theft and serious risk.", c:true},
+        {id:"d2", t:"Translation is a Positive Impact: breaking language barriers.", c:true},
+        {id:"d3", t:"Image alt-text is a Positive Impact: improved accessibility.", c:true},
+        {id:"d4", t:"Deepfakes are only risky if you lose money directly.", c:false}
+    ],
+    user: []
+},
+{
+    id: 19, type: "order", cat: "D4", topic: "Responsible Publication",
+    s: "A coach wants to publish an AI nutrition plan for 50k followers. Sequence: Prompt -> Generate -> Fact-check -> Diversity -> Disclose AI use.",
+    task: "Remettez ces 5 étapes de publication dans l'ordre logique.",
+    items: [
+        {id:"s1", t:"Write prompt with role (coach) and context (beginner, goal)."},
+        {id:"s2", t:"Generate the first version with the AI."},
+        {id:"s3", t:"Verify stats/caloric data with a reliable source (verification)."},
+        {id:"s4", t:"Adjust visuals to ensure diversity of body types (inclusion)."},
+        {id:"s5", t:"Publish with mention 'elaborated with AI assistance' (transparency)."}
+    ],
+    correct: ["s1", "s2", "s3", "s4", "s5"],
+    user: ["s3", "s1", "s5", "s2", "s4"]
+},
+{
+    id: 20, type: "match", cat: "D2", topic: "Real Estate Dataset",
+    s: "Dataset on houses pre-2020. Researcher needs specific headers for tasks: identify most recent, find correlation size/rooms, find average price.",
+    task: "Associate header with the invite/prompt.",
+    headers: ["Type, Price, SQFT, Loc", "Rooms, Bath, SQFT, Loc", "Loc Type, Price, SQFT, Zone"],
+    prompts: [
+        {id:"p1", t:"Identify most recent property in each neighborhood zone", ans:0},
+        {id:"p2", t:"Determine correlation between size and number of rooms", ans:1},
+        {id:"p3", t:"Find the average price for each location type", ans:2}
+    ],
+    user: {}
+},
+{
+    id: 21, type: "mcq", cat: "D1", topic: "Diffusion Process",
+    s: "Process: starting from random noise (static) and removing it step by step until a sharp, coherent image is obtained.",
+    task: "Which model type corresponds to this 'reverse denoising' process?",
+    opts: [{id:"a",t:"Transformer"}, {id:"b",t:"Diffusion Model",c:true}, {id:"c",t:"GAN"}, {id:"d",t:"VAE"}],
+    user: null
+},
+{
+    id: 22, type: "tf", cat: "D1", topic: "Choosing Tools",
+    s: "Comparison of Copilot (Office), Canva, Claude (Ethics), Stable Diffusion (Image), Gemini.",
+    task: "True or False regarding tool specialties?",
+    items: [
+        {id:"t1", t:"Copilot is best for direct Word/Excel/Teams integration.", a:true},
+        {id:"t2", t:"Claude prioritizes security and ethical safeguards.", a:true},
+        {id:"t3", t:"Stable Diffusion is specialized in text-to-image only.", a:true},
+        {id:"t4", t:"Google Gemini is purely text and has no multimodal capacity.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 23, type: "mcq", cat: "D2", topic: "Format Element",
+    s: "Prompt: 'Tu es un coach... Crée un programme... Présente le résultat sous forme de tableau hebdomadaire avec exercices et repos.'",
+    task: "The element 'Present as a weekly table' corresponds to:",
+    opts: [{id:"a",t:"The Role"}, {id:"b",t:"The Task"}, {id:"c",t:"The Format",c:true}, {id:"d",t:"The Context"}],
+    user: null
+},
+{
+    id: 24, type: "tf", cat: "D1", topic: "LLM Nature",
+    s: "Legal firm discussion on LLMs: token prediction, knowledge cutoff, and parameters.",
+    task: "True or False regarding LLM characteristics?",
+    items: [
+        {id:"l1", t:"LLMs predict the most probable word (token) statistically.", a:true},
+        {id:"l2", t:"LLMs have a knowledge cutoff date (data snapshot).", a:true},
+        {id:"l3", t:"More parameters always mean 100% factual accuracy.", a:false},
+        {id:"l4", t:"LLMs can reflect biases present in training data.", a:true}
+    ],
+    user: {}
+},
+{
+    id: 25, type: "mcq", cat: "D4", topic: "PII Sensitive Data",
+    s: "Fitness app developer decides which user data to send to a third-party AI.",
+    task: "Which data should NOT be sent without anonymization? (Select all)",
+    multi: true,
+    opts: [
+        {id:"p1", t:"Full name and email address.", c:true},
+        {id:"p2", t:"Personal medical history (injuries, treatments).", c:true},
+        {id:"p3", t:"Anonymized Level (User A, Goal: Cardio).", c:false},
+        {id:"p4", t:"Credit card numbers.", c:true}
+    ],
+    user: []
+},
+{
+    id: 26, type: "tf", cat: "D1", topic: "Multimodal Recap",
+    s: "Photo App: describe content (Transformer), generate new image (Diffusion), detect medical anomaly (VAE).",
+    task: "Are these model associations correct?",
+    items: [
+        {id:"m1", t:"Describing photo content uses Multimodal Transformers.", a:true},
+        {id:"m2", t:"Generating from text uses Diffusion models.", a:true},
+        {id:"m3", t:"Medical anomaly detection typically uses VAEs.", a:true},
+        {id:"m4", t:"GANs use two networks (Generator vs Critic).", a:true}
+    ],
+    user: {}
+},
+{
+    id: 27, type: "mcq", cat: "D4", topic: "Academic Transparency",
+    s: "Student uses AI for structure and proofreading but writes analysis and discloses AI use.",
+    task: "Is this an appropriate usage of AI?",
+    opts: [{id:"a",t:"Yes, assistance with transparency",c:true}, {id:"b",t:"No, it is automatic fraud"}],
+    user: null
+},
+{
+    id: 28, type: "match", cat: "D2", topic: "Freelance Studio",
+    s: "Matching client needs (Art, Describe, Video, Edit) to AI categories.",
+    task: "Match the need to the functionality category.",
+    headers: ["Artistic Exploration", "Content Description", "Video from Script", "Image Transformation"],
+    prompts: [
+        {id:"p1", t:"Photo to watercolor illustration for poster", ans:0},
+        {id:"p2", t:"Chatbot describing photo for accessibility", ans:1},
+        {id:"p3", t:"Full video from a text script", ans:2},
+        {id:"p4", t:"Adding a logo to an existing photo", ans:3}
+    ],
+    user: {}
+},
+{
+    id: 29, type: "mcq", cat: "D1", topic: "Search vs AI",
+    s: "Blogger gets old stock market data from AI. She needs real-time info.",
+    task: "Why did this happen and what is the best practice?",
+    opts: [
+        {id:"a", t:"AI has a knowledge cutoff; use a search engine for real-time data.", c:true},
+        {id:"b", t:"AI is always better for finance; re-ask the question."},
+        {id:"c", t:"Ask the AI to 'hallucinate less'."}
+    ],
+    user: null
+},
+{
+    id: 30, type: "tf", cat: "D4", topic: "Safety Standards",
+    s: "Firm uses tools with different filters. There are no global rules yet.",
+    task: "True or False regarding AI guardrails?",
+    items: [
+        {id:"g1", t:"There is no unique international standard for filtering.", a:true},
+        {id:"g2", t:"Guardrails can themselves introduce new biases.", a:true},
+        {id:"g3", t:"Firms should define their own usage charter.", a:true}
+    ],
+    user: {}
+},
+{
+    id: 31, type: "mcq", cat: "D1", topic: "Misinformation",
+    s: "AI invents fake witnesses. Editor makes unintentional date error.",
+    task: "Correct definitions: (Select all)",
+    multi: true,
+    opts: [
+        {id:"o1", t:"AI inventing data is a Hallucination.", c:true},
+        {id:"o2", t:"Unintentional human error is Misinformation.", c:true},
+        {id:"o3", t:"Intentional lie is Disinformation.", c:true},
+        {id:"o4", t:"Hallucinations are always explicitly flagged by AI.", c:false}
+    ],
+    user: []
+},
+{
+    id: 32, type: "order", cat: "D3", topic: "Reverse Prompting",
+    s: "Manager wants to duplicate a successful product format for 50 listings.",
+    task: "Order the Reverse Prompting steps.",
+    items: [
+        {id:"s1", t:"Identify successful format (best seller)."},
+        {id:"s2", t:"Attach example as reference to the prompt."},
+        {id:"s3", t:"Request generation for 50 new items in that format."},
+        {id:"s4", t:"Verify match and correct discrepancies."}
+    ],
+    correct: ["s1", "s2", "s3", "s4"],
+    user: ["s1", "s2", "s3", "s4"]
+},
+{
+    id: 33, type: "tf", cat: "D2", topic: "Learning Levels",
+    s: "Adapting text for beginners, managers, and experts.",
+    task: "True or False regarding personalization?",
+    items: [
+        {id:"p1", t:"This is called pedagogical differentiation.", a:true},
+        {id:"p2", t:"Context lever (target audience) is vital.", a:true},
+        {id:"p3", t:"Personalization guarantees 100% factual accuracy.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 34, type: "mcq", cat: "D4", topic: "Job Impact",
+    s: "Agency automates tasks and creates a supervisor role.",
+    task: "Impact on work? (Select all)",
+    multi: true,
+    opts: [
+        {id:"j1", t:"Automation can threaten traditional tasks.", c:true},
+        {id:"j2", t:"AI creates new specialized roles (Prompt Specialist).", c:true},
+        {id:"j3", t:"AI replaces human trust and empathy.", c:false}
+    ],
+    user: []
+},
+{
+    id: 35, type: "match", cat: "D4", topic: "Impact Mapping",
+    s: "Subtitles, plans, deepfakes, plagiarism.",
+    task: "Categorize Impact vs Risk.",
+    headers: ["Positive Impact", "Risk to Avoid"],
+    prompts: [
+        {id:"p1", t:"Multilingual subtitles (accessibility)", ans:0},
+        {id:"p2", t:"Personalized training plans", ans:0},
+        {id:"p3", t:"Deepfakes used for scams", ans:1},
+        {id:"p4", t:"Unchecked academic plagiarism", ans:1}
+    ],
+    user: {}
+},
+{
+    id: 36, type: "tf", cat: "D3", topic: "Glossary & Few-Shot",
+    s: "Exporter provides glossary + 2 examples for translation.",
+    task: "True or False?",
+    items: [
+        {id:"g1", t:"Glossaries avoid mistranslations.", a:true},
+        {id:"g2", t:"Providing 2 examples is Few-Shot prompting.", a:true},
+        {id:"g3", t:"Combining glossary and examples is prohibited.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 37, type: "mcq", cat: "D1", topic: "Analytical AI",
+    s: "System explains 'why' and 'how' employees are leaving.",
+    task: "Which AI type is this?",
+    opts: [{id:"a",t:"Analytical AI",c:true}, {id:"b",t:"Generative AI"}, {id:"c",t:"Predictive AI"}],
+    user: null
+},
+{
+    id: 38, type: "mcq", cat: "D3", topic: "Golden Rule",
+    s: "Influencer gets medical stats from AI. Rule before posting?",
+    opts: [
+        {id:"a", t:"Verify with reliable external source.", c:true},
+        {id:"b", t:"Ask AI 3 times to confirm."},
+        {id:"c", t:"Post directly; AI is accurate."}
+    ],
+    user: null
+},
+{
+    id: 39, type: "tf", cat: "D4", topic: "Company Charter",
+    s: "Startup shares code with free AI. Charter rules needed.",
+    task: "Should these be in the charter? (True/False)",
+    items: [
+        {id:"c1", t:"Prohibit sharing proprietary source code.", a:true},
+        {id:"c2", t:"Mandate fact-checking of AI output.", a:true},
+        {id:"c3", t:"Encourage use of personal free accounts for PII.", a:false}
+    ],
+    user: {}
+},
+{
+    id: 40, type: "mcq", cat: "D4", topic: "Mental Privacy",
+    s: "Summarizing sensitive patient session notes (mental health).",
+    task: "Best practices: (Select all)",
+    multi: true,
+    opts: [
+        {id:"p1", t:"Anonymize patient names.", c:true},
+        {id:"p2", t:"Check tool data retention rules.", c:true},
+        {id:"p3", t:"Submit full notes as-is for speed.", c:false}
+    ],
+    user: []
+},
+{
+    id: 41, type: "order", cat: "D3", topic: "Incident Response",
+    s: "Security analyst reporting 100 fraudulent transactions.",
+    task: "Order the Prompt: Role -> Context -> Task -> Format -> Constraint.",
+    items: [
+        {id:"e1", t:"Role: Security analyst."},
+        {id:"e2", t:"Context: 100 fraud attempts during promo."},
+        {id:"e3", t:"Task: Analyze patterns and risk."},
+        {id:"e4", t:"Format: Summary report."},
+        {id:"e5", t:"Constraint: No jargon, < 400 words."}
+    ],
+    correct: ["e1", "e2", "e3", "e4", "e5"],
+    user: ["e1", "e2", "e3", "e4", "e5"]
+},
+{
+    id: 42, type: "mcq", cat: "D4", topic: "Visual Bias Fix",
+    s: "AI generates only one ethnicity for children playing.",
+    task: "Correct the prompt:",
+    opts: [
+        {id:"a", t:"Explicitly specify diversity in prompt.", c:true},
+        {id:"b", t:"Make image black and white."}
+    ],
+    user: null
+},
+{
+    id: 43, type: "tf", cat: "D1", topic: "Final Summary",
+    task: "Final True/False general truths:",
+    items: [
+        {id:"r1", t:"Prompting Role/Task/Context improves quality.", a:true},
+        {id:"r2", t:"AI replaces the need for human caring.", a:false},
+        {id:"r3", t:"Chain-of-thought helps logical reasoning.", a:true}
+    ],
+    user: {}
+},
+{
+    id: 44, type: "mcq", cat: "D2", topic: "Few-Shot Moderation",
+    s: "Manager provides examples of 'Keep' vs 'Delete' comments.",
+    task: "Identify technique:",
+    opts: [{id:"a",t:"Few-Shot",c:true}, {id:"b",t:"Zero-Shot"}],
+    user: null
+},
+{
+    id: 45, type: "match", cat: "D1", topic: "Creator Mapping",
+    s: "Mapping Claude, Gemini, Llama, and Firefly to needs.",
+    task: "Match Tool to Specialty:",
+    headers: ["Marketing Visuals", "Safety / Document Privacy", "Open Source R&D", "Google Integrated"],
+    prompts: [
+        {id:"p1", t:"Visuals (Adobe Firefly)", ans:0},
+        {id:"p2", t:"High ethics (Anthropic Claude)", ans:1},
+        {id:"p3", t:"Open experiments (Meta Llama)", ans:2},
+        {id:"p4", t:"Workspace integration (Google Gemini)", ans:3}
+    ],
+    user: {}
+}
+];
+
+/* ===================== LOGIC ===================== */
+let current = 0;
+let submitted = new Array(Qs.length).fill(false);
+let scoreArray = new Array(Qs.length).fill(0);
+let activeHeader = null;
+let timer = 3000;
+
+function renderDots() {
+    const grid = document.getElementById('nav-grid');
+    grid.innerHTML = '';
+    Qs.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === current ? ' active' : '') + (submitted[i] ? (scoreArray[i] >= 0.7 ? ' done' : ' fail') : '');
+        d.innerText = i + 1;
+        d.onclick = () => { current = i; render(); window.scrollTo(0,0); };
+        grid.appendChild(d);
+    });
+}
+
+function render() {
+    const q = Qs[current];
+    const area = document.getElementById('quiz-container');
+    document.getElementById('feedback').style.display = 'none';
+    document.getElementById('q-label').innerText = `${current + 1} / 45`;
+    renderDots();
+
+    let html = `<div class="card">
+        <span class="cat">${q.cat} · ${q.topic}</span>
+        <div class="scenario">${q.s || ""}</div>
+        <div class="task">${q.task}</div>
+    </div>`;
+
+    if(q.type === 'mcq') {
+        q.opts.forEach(o => {
+            const isSel = q.multi ? q.user.includes(o.id) : q.user === o.id;
+            html += `<div class="option ${isSel?'selected':''}" onclick="tapMCQ('${o.id}')"><div class="radio"></div><div>${o.t}</div></div>`;
+        });
+    } else if(q.type === 'tf') {
+        q.items.forEach(it => {
+            const v = q.user[it.id];
+            html += `<div class="tf-row"><div>${it.t}</div><div class="tf-btns">
+                <button class="tf-btn ${v===true?'active-true':''}" onclick="tapTF('${it.id}',true)">TRUE</button>
+                <button class="tf-btn ${v===false?'active-false':''}" onclick="tapTF('${it.id}',false)">FALSE</button>
+            </div></div>`;
+        });
+    } else if(q.type === 'order') {
+        q.user.forEach((id, idx) => {
+            const it = q.items.find(x => x.id === id);
+            html += `<div class="order-item">
+                <div style="font-weight:900; color:var(--accent); width:20px;">${idx+1}</div>
+                <div style="flex:1; font-size:13px;">${it.t}</div>
+                <div class="move-btns">
+                    <button class="m-btn" onclick="tapOrder(${idx},-1)">▲</button>
+                    <button class="m-btn" onclick="tapOrder(${idx},1)">▼</button>
+                </div>
+            </div>`;
+        });
+    } else if(q.type === 'match') {
+        html += `<p style="font-size:11px; color:#666; margin-bottom:10px;">1. Tap a Tool. 2. Tap a Need below.</p>`;
+        q.headers.forEach((h, i) => {
+            const act = activeHeader === i ? 'active' : '';
+            html += `<button class="match-btn ${act}" onclick="activeHeader = ${i}; render();">${h}</button>`;
+        });
+        html += `<div style="margin-top:15px; border-top:1px solid #eee; padding-top:10px;">`;
+        q.prompts.forEach((p, i) => {
+            const match = q.user[i] !== undefined ? q.headers[q.user[i]] : "--- Select tool above ---";
+            html += `<div class="match-target" onclick="tapPrompt(${i})">
+                <div style="font-weight:700; font-size:12px;">NEED: ${p.t}</div>
+                <div style="color:var(--accent); font-weight:700; font-size:11px; margin-top:5px;">Linked to: ${match}</div>
+            </div>`;
+        });
+        html += `</div>`;
+    }
+
+    area.innerHTML = html;
+    if(submitted[current]) showFeedbackUI();
+}
+
+window.tapMCQ = (id) => { if(!submitted[current]) { const q = Qs[current]; if(q.multi){ const idx = q.user.indexOf(id); if(idx>-1) q.user.splice(idx,1); else q.user.push(id); } else { q.user = id; } render(); } };
+window.tapTF = (id,v) => { if(!submitted[current]) { Qs[current].user[id] = v; render(); } };
+window.tapOrder = (idx,d) => { if(!submitted[current]) { const arr = Qs[current].user; if(idx+d >=0 && idx+d < arr.length) { [arr[idx], arr[idx+d]] = [arr[idx+d], arr[idx]]; render(); } } };
+window.tapPrompt = (i) => { if(!submitted[current] && activeHeader !== null) { Qs[current].user[i] = activeHeader; activeHeader = null; render(); } };
+
+function submitAns() {
+    const q = Qs[current];
+    let correct = false;
+    if(q.type==='mcq') {
+        if(q.multi) {
+            const cids = q.opts.filter(o=>o.c).map(o=>o.id);
+            correct = JSON.stringify(q.user.sort()) === JSON.stringify(cids.sort());
+        } else { correct = q.user === q.opts.find(o=>o.c).id; }
+    } else if(q.type==='tf') {
+        correct = q.items.every(i => q.user[i.id] === i.a);
+    } else if(q.type==='order') {
+        correct = JSON.stringify(q.user) === JSON.stringify(q.correct);
+    } else if(q.type==='match') {
+        correct = q.prompts.every((p, i) => q.user[i] === p.ans);
+    }
+    submitted[current] = true;
+    scoreArray[current] = correct ? 1 : 0;
+    render();
+}
+
+function showFeedbackUI() {
+    const f = document.getElementById('feedback');
+    f.style.display = 'block';
+    if(scoreArray[current] === 1) { f.innerText = "CORRECT ✓"; f.style.background = "#dcfce7"; f.style.color = "#166534"; }
+    else { f.innerText = "INCORRECT ✗"; f.style.background = "#fee2e2"; f.style.color = "#991b1b"; }
+}
+
+window.move = (d) => {
+    if(current + d >= 0 && current + d < Qs.length) { current += d; render(); window.scrollTo(0,0); }
+    else if(current + d === Qs.length) { showScore(); }
+};
+
+function showScore() {
+    const total = scoreArray.reduce((a,b)=>a+b,0);
+    const pct = Math.round((total / Qs.length) * 100);
+    document.getElementById('quiz-container').innerHTML = `
+        <div style="text-align:center; padding:40px 10px;">
+            <div style="font-size:64px; font-weight:900; color:var(--accent);">${pct}%</div>
+            <div style="font-size:20px; font-weight:800; margin:20px 0;">${pct>=70?'PASS! ✓':'FAIL - TRY AGAIN ✗'}</div>
+            <p>Score: ${total} / ${Qs.length}</p>
+            <button class="btn btn-next" style="margin-top:30px;" onclick="location.reload()">Restart Exam</button>
+        </div>
+    `;
+    document.getElementById('check-btn').style.display = 'none';
+}
+
+window.onload = () => {
+    setInterval(() => {
+        timer--;
+        let m = Math.floor(timer/60), s = timer%60;
+        document.getElementById('timer').innerText = `${m}:${s<10?'0':''}${s}`;
+    }, 1000);
+    render();
+};
+</script>
+</body>
+</html>
